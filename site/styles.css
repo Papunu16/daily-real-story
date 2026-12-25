@@ -82,6 +82,10 @@ button{font:inherit}
 }
 .mast-eyebrow::before,.mast-eyebrow::after{content:"";height:1px;width:56px;background:rgba(200,146,70,.55)}
 .mast-eyebrow span{color:rgba(200,146,70,.7)}
+.mast-lockup{display:flex;align-items:center;justify-content:center;gap:22px;text-align:left}
+.mast-logo-link{flex:none;display:block;line-height:0;border-radius:14px}
+.mast-logo{display:block;width:84px;height:84px;border-radius:14px}
+.mast-lockup-text{min-width:0}
 .mast-h1{margin:0;line-height:1}
 .mast-title{
   font-family:var(--serif);font-weight:500;font-size:clamp(56px,8vw,104px);letter-spacing:-.03em;
@@ -356,8 +360,11 @@ main{padding-top:36px;padding-bottom:64px}
   .mast-main{padding:30px 18px 26px}
   .mast-eyebrow{font-size:11px;letter-spacing:.22em;gap:10px;margin-bottom:12px}
   .mast-eyebrow::before,.mast-eyebrow::after{width:24px}
-  .mast-title{font-size:clamp(48px,14vw,68px)}
-  .mast-subhead{font-size:19px;margin-top:12px}
+  .mast-lockup{gap:14px}
+  .mast-logo{width:58px;height:58px;border-radius:11px}
+  .mast-logo-link{border-radius:11px}
+  .mast-title{font-size:clamp(40px,11.5vw,60px)}
+  .mast-subhead{font-size:17px;margin-top:8px}
   .mast-meta{margin-top:18px;padding-top:13px;font-size:10.5px;letter-spacing:.14em;gap:10px;min-width:0}
   .intro-strip .wrap{padding-top:18px;padding-bottom:20px}
   .site-intro{font-size:16.5px;line-height:1.55;padding-left:16px}

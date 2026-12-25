@@ -30,6 +30,8 @@ SITE_DIR = ROOT / "site"
 SITE_NAME = "Ross Report"
 SITE_SUBHEAD = "Things I find interesting every day"
 SUBSTACK_URL = "https://rossreport.substack.com"
+LOGO_PATH = "/assets/ross-report-logo.svg"
+SITE_URL = "https://daily-real-story.netlify.app"
 AUTHOR = "Ross Levinsohn"
 TAGLINE = "Things I find interesting every day"
 CATEGORIES = ["Politics", "Business", "Finance", "Entertainment", "Sports", "Technology", "Culture"]
@@ -398,8 +400,15 @@ def masthead(prefix, active, date_iso=None, issue_no=None):
   </div></div>
   <div class="wrap mast-main">
     <p class="mast-eyebrow">Ross Levinsohn <span aria-hidden="true">·</span> Daily Brief</p>
-    <h1 class="mast-h1"><a class="mast-title" href="{prefix}index.html">{esc(SITE_NAME)}</a></h1>
-    <p class="mast-subhead">{esc(SITE_SUBHEAD)}</p>
+    <div class="mast-lockup">
+      <a class="mast-logo-link" href="{prefix}index.html" aria-label="{esc(SITE_NAME)} home">
+        <img class="mast-logo" src="{LOGO_PATH}" width="84" height="84" alt="Ross Report logo: upright R and mirrored R">
+      </a>
+      <div class="mast-lockup-text">
+        <h1 class="mast-h1"><a class="mast-title" href="{prefix}index.html">{esc(SITE_NAME)}</a></h1>
+        <p class="mast-subhead">{esc(SITE_SUBHEAD)}</p>
+      </div>
+    </div>
     <div class="mast-meta">{meta}</div>
   </div>
   <div class="intro-strip"><div class="wrap">
@@ -451,6 +460,8 @@ def page(title, body, prefix, description):
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:site_name" content="{esc(SITE_NAME)}">
 <meta property="og:type" content="website">
+<meta property="og:image" content="{SITE_URL}{LOGO_PATH}">
+<meta name="twitter:image" content="{SITE_URL}{LOGO_PATH}">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="{esc(title)}">
 <meta name="twitter:description" content="{esc(description)}">
@@ -458,7 +469,7 @@ def page(title, body, prefix, description):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="{FONTS}" rel="stylesheet">
 <link rel="stylesheet" href="{prefix}styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23121720'/%3E%3Crect x='6' y='25' width='20' height='2' fill='%23C89246'/%3E%3Ctext x='16' y='21' font-family='Georgia,serif' font-size='19' font-weight='700' fill='%23F7F4ED' text-anchor='middle'%3ER%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="{LOGO_PATH}">
 <script src="{prefix}app.js" defer></script>
 </head>
 <body>
@@ -671,6 +682,10 @@ button{font:inherit}
 }
 .mast-eyebrow::before,.mast-eyebrow::after{content:"";height:1px;width:56px;background:rgba(200,146,70,.55)}
 .mast-eyebrow span{color:rgba(200,146,70,.7)}
+.mast-lockup{display:flex;align-items:center;justify-content:center;gap:22px;text-align:left}
+.mast-logo-link{flex:none;display:block;line-height:0;border-radius:14px}
+.mast-logo{display:block;width:84px;height:84px;border-radius:14px}
+.mast-lockup-text{min-width:0}
 .mast-h1{margin:0;line-height:1}
 .mast-title{
   font-family:var(--serif);font-weight:500;font-size:clamp(56px,8vw,104px);letter-spacing:-.03em;
@@ -945,8 +960,11 @@ main{padding-top:36px;padding-bottom:64px}
   .mast-main{padding:30px 18px 26px}
   .mast-eyebrow{font-size:11px;letter-spacing:.22em;gap:10px;margin-bottom:12px}
   .mast-eyebrow::before,.mast-eyebrow::after{width:24px}
-  .mast-title{font-size:clamp(48px,14vw,68px)}
-  .mast-subhead{font-size:19px;margin-top:12px}
+  .mast-lockup{gap:14px}
+  .mast-logo{width:58px;height:58px;border-radius:11px}
+  .mast-logo-link{border-radius:11px}
+  .mast-title{font-size:clamp(40px,11.5vw,60px)}
+  .mast-subhead{font-size:17px;margin-top:8px}
   .mast-meta{margin-top:18px;padding-top:13px;font-size:10.5px;letter-spacing:.14em;gap:10px;min-width:0}
   .intro-strip .wrap{padding-top:18px;padding-bottom:20px}
   .site-intro{font-size:16.5px;line-height:1.55;padding-left:16px}

@@ -1,15 +1,22 @@
-# Daily Real Story
+# What I'm Reading — Ross Levinsohn
 
-**Daily Real Story** is a daily news digest of the 10 most relevant stories across Politics, Business, Finance, Entertainment, Sports, Technology, and Culture, written for men ages 35-75.
+**What I'm Reading** is Ross Levinsohn's daily brief: the ten stories across Politics, Business, Finance, Entertainment, Sports, Technology, and Culture that caught his eye, picked for readers who want the signal behind the noise (men ages 35-75).
 
 Each story includes:
 
 - a link to the original source
-- a short analysis paragraph (2-4 sentences)
-- a TL;DR
-- a direct **Real Story** section on what the coverage leaves out and how left- and right-leaning media frame it
+- a TL;DR (the short version)
+- a short analysis paragraph (why it matters)
+- a direct **Media Slant** or **The Real Story** section on what the coverage leaves out and how left- and right-leaning media frame it
 
 The homepage shows the latest edition. Every past edition has its own page under `site/editions/`, and `site/archive.html` lists them all.
+
+## Design
+
+- Dark charcoal-navy masthead with the "Ross Levinsohn · Daily Brief" eyebrow, the "What I'm Reading" title, edition metadata, and the personal intro.
+- Typography: Newsreader (headlines), Plus Jakarta Sans (body), IBM Plex Mono (metadata, ranks, category pills).
+- Magazine rhythm: a full-width lead story (#1), a two-up feature row (#2–#3), and a two-column briefing grid (#4–#10), collapsing to one column on mobile.
+- Sticky category filter with live counts.
 
 ## Layout
 
@@ -37,4 +44,4 @@ To publish a new day, add `editions/YYYY-MM-DD.json`, run `python3 build_site.py
 
 ## Hosting
 
-The site is hosted on Netlify. The root `netlify.toml` sets `publish = "site"`, so a Netlify build connected to this repository serves the generated `site/` folder from the `main` branch.
+The site is hosted on Netlify (project `daily-real-story`, https://daily-real-story.netlify.app). The root `netlify.toml` sets `publish = "site"`, so a Netlify build connected to this repository serves the generated `site/` folder from the `main` branch.

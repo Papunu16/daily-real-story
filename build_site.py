@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Daily Real Story - static site generator.
+What I'm Reading (curated by Ross Levinsohn) - static site generator.
 
 Reads every editions/YYYY-MM-DD.json file (newest first) and writes:
   site/index.html                 latest edition
@@ -27,8 +27,9 @@ EDITIONS_DIR = ROOT / "editions"
 ASSETS_DIR = ROOT / "assets"
 SITE_DIR = ROOT / "site"
 
-SITE_NAME = "Daily Real Story"
-TAGLINE = "The Top 10 Stories That Matter — Without the Spin"
+SITE_NAME = "What I'm Reading"
+AUTHOR = "Ross Levinsohn"
+TAGLINE = "A daily brief curated by Ross Levinsohn"
 CATEGORIES = ["Politics", "Business", "Finance", "Entertainment", "Sports", "Technology", "Culture"]
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -201,8 +202,18 @@ def video_embed(url):
 IMG_ONERROR = ("this.onerror=null;var f=this.closest('.story-media');var s=this.closest('.story');"
                "if(f){f.remove();}if(s){s.classList.add('no-media');}")
 
+INTRO = ("Every morning I pull the ten stories across politics, business, markets, tech, sports, "
+         "entertainment, and culture that actually caught my eye—and that you might find worth five "
+         "minutes of yours. Each comes with the short version, why it matters, and a straight look at "
+         "what the headlines are spinning or leaving on the cutting-room floor. No lectures, no tribal "
+         "talking points—just the signal behind the noise.")
 
-def media_html(story, prefix, hero=False):
+
+def cat_slug(cat):
+    return re.sub(r"[^a-z0-9]+", "-", cat.lower()).strip("-")
+
+
+def media_html(story, prefix, eager=False):
     video = text(story, "video_url")
     image = asset_path(text(story, "image_url") or text(story, "image"), prefix)
     alt = esc(text(story, "image_alt") or text(story, "headline"))
@@ -225,70 +236,126 @@ def media_html(story, prefix, hero=False):
     if image:
         cap = f'<figcaption>{esc(credit)}</figcaption>' if credit else ""
         return (f'<figure class="story-media"><img src="{esc(image)}" alt="{alt}" '
-                f'loading="{"eager" if hero else "lazy"}" decoding="async" onerror="{IMG_ONERROR}">{cap}</figure>')
+                f'loading="{"eager" if eager else "lazy"}" decoding="async" onerror="{IMG_ONERROR}">{cap}</figure>')
     return ""
 
 
-def story_html(story, prefix, hero=False):
-    rank = story["_rank"]
+def story_parts(story, prefix):
+    """Shared pieces of a story card."""
     cat = norm_category(text(story, "category"))
-    cat_slug = re.sub(r"[^a-z0-9]+", "-", cat.lower()).strip("-")
-    headline = text(story, "headline")
     src_name = text(story, "source_name")
     src_url = safe_url(text(story, "source_url"))
-    tldr = text(story, "tldr")
-    analysis = text(story, "analysis")
-    real = text(story, "real_story_angle") or text(story, "real_story")
-    is_slant = text(story, "angle_type").lower().replace("-", "_").replace(" ", "_") == "media_slant"
-    label = "Media Slant" if is_slant else "The Real Story"
-    sub = "How the coverage is being framed" if is_slant else "What the coverage is leaving out"
-
-    media = media_html(story, prefix, hero)
-    extra_video = ""
-    if text(story, "video_url"):
-        kind = video_embed(text(story, "video_url"))
-        if kind and kind[0] == "link":
-            extra_video = (f'<p class="video-link"><a href="{esc(kind[1])}" target="_blank" '
-                           'rel="noopener noreferrer">Watch video →</a></p>')
-
     if src_url:
         source = (f'<a class="source-link" href="{esc(src_url)}" target="_blank" rel="noopener noreferrer">'
-                  f'Read full story at {esc(src_name or "the source")} <span aria-hidden="true">→</span></a>')
+                  f'Read at {esc(src_name or "the source")} <span aria-hidden="true">&#8599;</span></a>')
         head_open = f'<a href="{esc(src_url)}" target="_blank" rel="noopener noreferrer">'
         head_close = "</a>"
     else:
         source = f'<span class="source-link source-plain">Source: {esc(src_name)}</span>' if src_name else ""
         head_open = head_close = ""
+    is_slant = text(story, "angle_type").lower().replace("-", "_").replace(" ", "_") == "media_slant"
+    extra_video = ""
+    if text(story, "video_url"):
+        kind = video_embed(text(story, "video_url"))
+        if kind and kind[0] == "link":
+            extra_video = (f'<p class="video-link"><a href="{esc(kind[1])}" target="_blank" '
+                           'rel="noopener noreferrer">Watch video &#8594;</a></p>')
+    return {
+        "cat": cat,
+        "slug": cat_slug(cat),
+        "headline": text(story, "headline"),
+        "source": source,
+        "head_open": head_open,
+        "head_close": head_close,
+        "tldr": text(story, "tldr"),
+        "analysis": text(story, "analysis"),
+        "real": text(story, "real_story_angle") or text(story, "real_story"),
+        "is_slant": is_slant,
+        "label": "Media Slant" if is_slant else "The Real Story",
+        "sub": "How the coverage is being framed" if is_slant else "What the coverage is leaving out",
+        "extra_video": extra_video,
+    }
 
-    htag = "h2" if hero else "h3"
-    cls = "story story-hero" if hero else "story story-card"
+
+def kicker_html(p, rank, lead=False):
+    label = f"Lead Story · {rank:02d}" if lead else f"{rank:02d}"
+    return ('<div class="story-kicker">'
+            f'<span class="rank">{esc(label)}</span>'
+            f'<span class="cat-pill cat-{esc(p["slug"])}">{esc(p["cat"])}</span></div>')
+
+
+def tldr_html(p, ribbon=False):
+    if not p["tldr"]:
+        return ""
+    cls = "tldr tldr-ribbon" if ribbon else "tldr"
+    return f'<div class="{cls}"><span class="tldr-label">TL;DR</span><p>{esc(p["tldr"])}</p></div>'
+
+
+def analysis_html(p):
+    if not p["analysis"]:
+        return ""
+    return f'<div class="analysis"><h4 class="section-label">Analysis</h4>{paragraphs(p["analysis"])}</div>'
+
+
+def real_html(p):
+    if not p["real"]:
+        return ""
+    return (f'<aside class="real-story{" slant" if p["is_slant"] else ""}">'
+            f'<div class="real-story-label"><span class="rs-title">{esc(p["label"])}</span>'
+            f'<span class="real-story-sub">{esc(p["sub"])}</span></div>'
+            f'<div class="real-story-text">{paragraphs(p["real"])}</div></aside>')
+
+
+def story_html(story, prefix, variant="brief"):
+    """variant: 'lead' (story #1), 'feature' (#2-#3), 'brief' (#4-#10)."""
+    rank = story["_rank"]
+    p = story_parts(story, prefix)
+    media = media_html(story, prefix, eager=(variant == "lead"))
+    htag = "h2" if variant == "lead" else "h3"
+    cls = {"lead": "story story-lead", "feature": "story story-feature"}.get(variant, "story story-card")
     if not media:
         cls += " no-media"
-    rank_label = f"Top Story · #{rank}" if hero else f"#{rank}"
+    headline = (f'<{htag} class="story-headline">{p["head_open"]}{esc(p["headline"])}{p["head_close"]}</{htag}>')
+    source = f'<div class="story-source">{p["source"]}</div>' if p["source"] else ""
 
-    out = [f'<article class="{cls}" data-category="{esc(cat)}" id="story-{rank}">',
-           '<div class="story-head"><div class="story-kicker">'
-           f'<span class="rank">{esc(rank_label)}</span>'
-           f'<span class="cat-pill cat-{esc(cat_slug)}">{esc(cat)}</span></div>'
-           f'<{htag} class="story-headline">{head_open}{esc(headline)}{head_close}</{htag}>'
-           + (f'<div class="story-source">{source}</div>' if source else "") + '</div>']
-    if media:
-        out.append(media)
-    out.append('<div class="story-body">')
-    if tldr:
-        out.append(f'<div class="tldr"><span class="tldr-label">TL;DR</span><p>{esc(tldr)}</p></div>')
-    if analysis:
-        out.append(f'<div class="analysis"><h4 class="section-label">Analysis</h4>{paragraphs(analysis)}</div>')
-    if real:
-        out.append(f'<aside class="real-story{" slant" if is_slant else ""}">'
-                   f'<div class="real-story-label">{esc(label)}<span class="real-story-sub">{esc(sub)}</span></div>'
-                   f'<div class="real-story-text">{paragraphs(real)}</div></aside>')
-    if extra_video:
-        out.append(extra_video)
-    if source and not src_url:
-        out.append(f'<div class="story-foot">{source}</div>')
-    out.append("</div></article>")
-    return "\n".join(out)
+    out = [f'<article class="{cls}" data-category="{esc(p["cat"])}" id="story-{rank}">']
+    if variant == "lead":
+        out.append('<div class="lead-top"><div class="lead-copy">')
+        out.append(kicker_html(p, rank, lead=True))
+        out.append(headline)
+        if source:
+            out.append(source)
+        out.append("</div>")
+        if media:
+            out.append(f'<div class="lead-media">{media}</div>')
+        out.append("</div>")
+        out.append(tldr_html(p, ribbon=True))
+        body = analysis_html(p) + real_html(p) + p["extra_video"]
+        if body:
+            out.append(f'<div class="lead-bottom">{body}</div>')
+    else:
+        if media:
+            out.append(media)
+        out.append('<div class="story-head">')
+        if variant == "brief":
+            out.append(f'<span class="rank-num" aria-hidden="true">{rank:02d}</span>')
+            out.append('<div class="story-kicker">'
+                       f'<span class="rank sr-only">Story {rank}</span>'
+                       f'<span class="cat-pill cat-{esc(p["slug"])}">{esc(p["cat"])}</span></div>')
+        else:
+            out.append(kicker_html(p, rank))
+        out.append(headline)
+        if source:
+            out.append(source)
+        out.append("</div>")
+        out.append('<div class="story-body">')
+        out.append(tldr_html(p))
+        out.append(analysis_html(p))
+        out.append(real_html(p))
+        out.append(p["extra_video"])
+        out.append("</div>")
+    out.append("</article>")
+    return "\n".join(x for x in out if x)
 
 
 def filter_bar(stories):
@@ -308,11 +375,13 @@ def filter_bar(stories):
 
 def masthead(prefix, active, date_iso=None, issue_no=None):
     if date_iso:
-        meta = f'<span class="mast-date">{esc(long_date(date_iso))}</span>'
+        bits = []
         if issue_no:
-            meta += f'<span class="mast-sep">·</span><span class="mast-issue">Edition No. {issue_no}</span>'
+            bits.append(f'<span class="mast-issue">Edition No. {issue_no}</span>')
+        bits.append(f'<span class="mast-date">{esc(long_date(date_iso))}</span>')
+        meta = '<span class="mast-sep" aria-hidden="true">·</span>'.join(bits)
     else:
-        meta = '<span class="mast-date">Archive</span>' if active == "archive" else ""
+        meta = '<span class="mast-date">The Archive</span>'
 
     def navlink(href, lbl, key):
         cur = ' aria-current="page"' if key == active else ""
@@ -320,14 +389,17 @@ def masthead(prefix, active, date_iso=None, issue_no=None):
 
     return f"""<header class="masthead">
   <div class="mast-top"><div class="wrap mast-top-inner">
-    <span class="mast-top-left">Politics · Business · Finance · Entertainment · Sports · Technology · Culture</span>
+    <span class="mast-top-left">Politics · Business · Finance · Sports · Tech · Culture</span>
     <nav class="mast-nav" aria-label="Site">{navlink("index.html", "Today", "today")}{navlink("archive.html", "Archive", "archive")}</nav>
   </div></div>
   <div class="wrap mast-main">
-    <h1 class="mast-h1"><a class="mast-title" href="{prefix}index.html">Daily Real Story</a></h1>
-    <p class="mast-tagline">{esc(TAGLINE)}</p>
-    <div class="mast-rule"><div class="mast-meta">{meta}</div></div>
+    <p class="mast-eyebrow">Ross Levinsohn <span aria-hidden="true">·</span> Daily Brief</p>
+    <h1 class="mast-h1"><a class="mast-title" href="{prefix}index.html">{esc(SITE_NAME)}</a></h1>
+    <div class="mast-meta">{meta}</div>
   </div>
+  <div class="intro-strip"><div class="wrap">
+    <p class="site-intro"><span class="intro-label">About this brief</span>{esc(INTRO)}</p>
+  </div></div>
 </header>"""
 
 
@@ -339,16 +411,22 @@ def footer(prefix, editions, current_date=None):
     year = dt.date.today().year
     return f"""<footer class="site-footer"><div class="wrap foot-inner">
   <div class="foot-brand">
-    <a class="foot-title" href="{prefix}index.html">Daily Real Story</a>
-    <p>Updated every morning. Ten stories, the context behind them, and what the coverage leaves out.</p>
+    <p class="foot-eyebrow">Ross Levinsohn <span aria-hidden="true">·</span> Daily Brief</p>
+    <a class="foot-title" href="{prefix}index.html">{esc(SITE_NAME)}</a>
+    <p class="foot-desc">Ten stories every morning, the short version, and a straight look at what the headlines are spinning or leaving out.</p>
   </div>
   <div class="foot-links">
-    <h2>Archive</h2>
-    <ul><li><a href="{prefix}archive.html">All editions →</a></li></ul>
+    <h2>Past editions</h2>
+    <ul><li><a href="{prefix}archive.html">Full archive &#8594;</a></li></ul>
     {recent_block}
   </div>
-  <p class="foot-note">© {year} Daily Real Story. Headlines link to original reporting from the named sources. Analysis and “The Real Story” commentary are editorial opinion.</p>
+  <p class="foot-note"><span class="foot-brandline">{esc(SITE_NAME)} · Curated by Ross Levinsohn</span> © {year}. Headlines link to original reporting from the named sources. Analysis, “Media Slant,” and “The Real Story” commentary are editorial opinion.</p>
 </div></footer>"""
+
+
+FONTS = ("https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;"
+         "0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800"
+         "&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap")
 
 
 def page(title, body, prefix, description):
@@ -357,18 +435,20 @@ def page(title, body, prefix, description):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(title)}</title>
+<title>{html.escape(title, quote=False)}</title>
 <meta name="description" content="{esc(description)}">
+<meta name="author" content="Ross Levinsohn">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#F8F7F4">
+<meta name="theme-color" content="#121720">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
+<meta property="og:site_name" content="{esc(SITE_NAME)}">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="{FONTS}" rel="stylesheet">
 <link rel="stylesheet" href="{prefix}styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%239B2226'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23F8F7F4' text-anchor='middle'%3ER%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23121720'/%3E%3Crect x='6' y='25' width='20' height='2' fill='%23C89246'/%3E%3Ctext x='16' y='21' font-family='Georgia,serif' font-size='19' font-weight='700' fill='%23F7F4ED' text-anchor='middle'%3ER%3C/text%3E%3C/svg%3E">
 <script src="{prefix}app.js" defer></script>
 </head>
 <body>
@@ -377,6 +457,12 @@ def page(title, body, prefix, description):
 </body>
 </html>
 """
+
+
+def section_head(label, note, cls=""):
+    return (f'<div class="block-head {cls}"><h2 class="block-title">{esc(label)}</h2>'
+            f'<span class="block-rule" aria-hidden="true"></span>'
+            + (f'<span class="block-note">{esc(note)}</span>' if note else "") + "</div>")
 
 
 def edition_body(edition, editions, prefix, is_home):
@@ -391,31 +477,46 @@ def edition_body(edition, editions, prefix, is_home):
 
     intro = text(edition["meta"], "intro") or text(edition["meta"], "summary")
     if not is_home:
-        parts.append(f'<p class="edition-banner">Archive edition · <a href="{prefix}index.html">Go to today’s edition →</a></p>')
+        parts.append(f'<p class="edition-banner"><span>Archive edition · {esc(long_date(edition["date"]))}</span> '
+                     f'<a href="{prefix}index.html">Go to today’s edition &#8594;</a></p>')
     if intro:
         parts.append(f'<p class="edition-intro">{esc(intro)}</p>')
 
     if not stories:
         parts.append('<p class="empty-note">No stories are listed for this edition.</p>')
     else:
-        parts.append(story_html(stories[0], prefix, hero=True))
-        if len(stories) > 1:
-            parts.append('<section class="stories-grid" aria-label="Stories 2 to %d">' % len(stories))
-            parts.extend(story_html(s, prefix) for s in stories[1:])
-            parts.append("</section>")
-        parts.append('<p class="filter-empty" hidden>No stories in this category in this edition. '
+        parts.append('<section class="lead-block story-block" aria-label="Lead story">')
+        parts.append(story_html(stories[0], prefix, "lead"))
+        parts.append("</section>")
+        features = stories[1:3]
+        briefs = stories[3:]
+        if features:
+            parts.append('<section class="feature-block story-block" aria-label="Featured stories">')
+            parts.append(section_head("Also on my radar", f"No. {features[0]['_rank']:02d}"
+                                      + (f" – {features[-1]['_rank']:02d}" if len(features) > 1 else "")))
+            parts.append('<div class="feature-row">')
+            parts.extend(story_html(s, prefix, "feature") for s in features)
+            parts.append("</div></section>")
+        if briefs:
+            parts.append('<section class="briefing-block story-block" aria-label="The briefing">')
+            parts.append(section_head("The briefing", f"No. {briefs[0]['_rank']:02d}"
+                                      + (f" – {briefs[-1]['_rank']:02d}" if len(briefs) > 1 else "")))
+            parts.append('<div class="briefing-grid stories-grid">')
+            parts.extend(story_html(s, prefix, "brief") for s in briefs)
+            parts.append("</div></section>")
+        parts.append('<p class="filter-empty" hidden>Nothing in this category in this edition. '
                      '<button type="button" class="link-btn" data-filter="all">Show all stories</button></p>')
 
     if len(editions) > 1 or not is_home:
         nav = []
         if older:
-            nav.append(f'<a class="pager-prev" href="{prefix}editions/{older["date"]}.html" rel="prev">← {esc(short_date(older["date"]))}</a>')
+            nav.append(f'<a class="pager-prev" href="{prefix}editions/{older["date"]}.html" rel="prev">&#8592; {esc(short_date(older["date"]))}</a>')
         else:
             nav.append("<span></span>")
         nav.append(f'<a class="pager-archive" href="{prefix}archive.html">All editions</a>')
         if newer:
             target = f"{prefix}index.html" if newer is editions[0] else f'{prefix}editions/{newer["date"]}.html'
-            nav.append(f'<a class="pager-next" href="{target}" rel="next">{esc(short_date(newer["date"]))} →</a>')
+            nav.append(f'<a class="pager-next" href="{target}" rel="next">{esc(short_date(newer["date"]))} &#8594;</a>')
         else:
             nav.append("<span></span>")
         parts.append('<nav class="pager" aria-label="Edition navigation">' + "".join(nav) + "</nav>")
@@ -429,15 +530,16 @@ def empty_home():
     return "\n".join([
         masthead("", "today"),
         '<main id="main" class="wrap"><section class="empty-note"><h2>First edition coming soon</h2>'
-        "<p>The first Daily Real Story edition will be published here shortly.</p></section></main>",
+        f"<p>The first {esc(SITE_NAME)} edition will be published here shortly.</p></section></main>",
         footer("", []),
     ])
 
 
 def archive_body(editions):
     parts = [masthead("", "archive"), '<main id="main" class="wrap archive-main">',
+             '<div class="archive-head"><p class="archive-kicker">Every edition</p>'
              '<h2 class="archive-title">Archive</h2>',
-             '<p class="archive-sub">Every Daily Real Story edition, newest first.</p>']
+             f'<p class="archive-sub">Every edition of {esc(SITE_NAME)}, newest first.</p></div>']
     if not editions:
         parts.append('<p class="empty-note">No editions have been published yet.</p>')
     by_month = {}
@@ -456,14 +558,16 @@ def archive_body(editions):
                 if c not in cats:
                     cats.append(c)
             d = dt.date.fromisoformat(e["date"])
+            issue_no = len(editions) - i
             latest = ' <span class="archive-latest">Latest</span>' if i == 0 else ""
             parts.append(
                 f'<li class="archive-item"><a href="{href}">'
-                f'<span class="archive-date"><span class="archive-day">{d.day}</span>'
+                f'<span class="archive-date"><span class="archive-day">{d.day:02d}</span>'
                 f'<span class="archive-dow">{d:%a}</span></span>'
-                f'<span class="archive-info"><span class="archive-lead">{lead}</span>'
-                f'<span class="archive-meta">{len(stories)} stories · {esc(", ".join(cats))}{latest}</span></span>'
-                '<span class="archive-arrow" aria-hidden="true">→</span></a></li>')
+                f'<span class="archive-info"><span class="archive-issue">Edition No. {issue_no}{latest}</span>'
+                f'<span class="archive-lead">{lead}</span>'
+                f'<span class="archive-meta">{len(stories)} stories · {esc(" · ".join(cats))}</span></span>'
+                '<span class="archive-arrow" aria-hidden="true">&#8594;</span></a></li>')
         parts.append("</ul></section>")
     parts.append("</main>")
     parts.append(footer("", editions))
@@ -473,235 +577,429 @@ def archive_body(editions):
 # Static assets
 # --------------------------------------------------------------------------- #
 
-CSS = r"""/* Daily Real Story — generated by build_site.py */
+CSS = r"""/* What I'm Reading — curated by Ross Levinsohn. Generated by build_site.py */
+
 :root{
-  --bg:#F8F7F4; --bg-alt:#F1EFEA; --ink:#141414; --slate:#5B6470;
-  --rule:#D9D5CC; --accent:#9B2226; --accent-dark:#7A1A1D; --accent-tint:#F6EBE9; --card:#FFFFFF;
-  --serif:"Newsreader","Playfair Display",Georgia,"Times New Roman",serif;
-  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  --maxw:1180px;
+  --paper:#F3F0E8;
+  --paper-2:#EAE6DB;
+  --card:#FFFFFF;
+  --border:#E2DDD2;
+  --border-strong:#CFC8B8;
+  --ink:#161B22;
+  --ink-2:#3A414C;
+  --muted:#666B73;
+  --dark:#121720;
+  --dark-2:#1B2230;
+  --dark-3:#232B3A;
+  --cream:#F7F4ED;
+  --cream-dim:#C9C4B8;
+  --brass:#B07D36;
+  --brass-light:#C89246;
+  --brass-soft:#E9D9BE;
+  --rust:#A63429;
+  --rust-dark:#862A21;
+  --rust-tint:#FBF1EE;
+  --rust-tint-2:#F6E4DF;
+
+  --cat-politics:#2B3F63;
+  --cat-business:#34503F;
+  --cat-finance:#1F5558;
+  --cat-sports:#8A5A22;
+  --cat-entertainment:#5A3F5E;
+  --cat-technology:#34597F;
+  --cat-culture:#6A5A2E;
+  --cat-news:#4A4F57;
+
+  --serif:"Newsreader","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --sans:"Plus Jakarta Sans",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+
+  --wrap:1240px;
+  --radius:6px;
+  --shadow:0 1px 2px rgba(22,27,34,.04),0 6px 18px -10px rgba(22,27,34,.14);
+  --shadow-hover:0 2px 4px rgba(22,27,34,.05),0 18px 34px -16px rgba(22,27,34,.28);
 }
+
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;
-  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-img,video,iframe{max-width:100%;display:block}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--sans);font-size:16px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+img,video,iframe{max-width:100%}
 a{color:inherit}
-a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-[hidden]{display:none !important}
-.wrap{max-width:var(--maxw);margin:0 auto;padding-left:24px;padding-right:24px}
-.skip-link{position:absolute;left:-9999px;top:0;background:var(--ink);color:#fff;padding:8px 14px;z-index:10}
-.skip-link:focus{left:8px;top:8px}
+button{font:inherit}
+::selection{background:var(--brass-soft);color:var(--ink)}
+:focus-visible{outline:2px solid var(--brass-light);outline-offset:3px}
 
-/* Masthead */
-.mast-top{border-bottom:1px solid var(--rule);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
-.mast-top-inner{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:9px;padding-bottom:9px}
-.mast-nav{display:flex;gap:18px;flex-shrink:0}
-.mast-nav a{text-decoration:none;font-weight:600;color:var(--ink);padding-bottom:2px}
-.mast-nav a[aria-current="page"]{color:var(--accent);border-bottom:2px solid var(--accent)}
-.mast-main{text-align:center;padding-top:30px}
-.mast-h1{margin:0;font-size:inherit;font-weight:inherit;line-height:1}
-.mast-title{display:inline-block;font-family:var(--serif);font-weight:700;font-size:clamp(38px,7.2vw,84px);
-  line-height:1;letter-spacing:.015em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
-.mast-tagline{margin:12px 0 0;font-family:var(--serif);font-style:italic;font-size:clamp(16px,2vw,20px);color:var(--slate)}
-.mast-rule{margin-top:22px;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:7px 0}
-.mast-meta{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;
-  display:flex;justify-content:center;gap:10px;flex-wrap:wrap;min-height:1.2em}
-.mast-sep{color:var(--accent)}
-.mast-issue{color:var(--slate);font-weight:500}
+.wrap{width:100%;max-width:var(--wrap);margin:0 auto;padding:0 32px}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:-9999px;top:0;background:var(--brass-light);color:var(--dark);padding:10px 16px;z-index:100;font-family:var(--mono);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.skip-link:focus{left:12px;top:12px}
+.is-hidden{display:none!important}
 
-/* Filter bar */
-.filter-bar{border-bottom:1px solid var(--rule);background:rgba(248,247,244,.96);position:sticky;top:0;z-index:5;
-  backdrop-filter:saturate(1.2) blur(4px)}
-.filter-inner{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+/* ---------------------------------------------------------------- Masthead */
+.masthead{background:var(--dark);color:var(--cream);position:relative}
+.masthead::after{content:"";display:block;height:4px;background:linear-gradient(90deg,var(--brass-light) 0 120px,rgba(200,146,70,.35) 120px 100%)}
+.mast-top{border-bottom:1px solid rgba(200,146,70,.28)}
+.mast-top-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:46px}
+.mast-top-left{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cream-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mast-nav{display:flex;gap:4px;flex:none}
+.mast-nav a{
+  font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--cream-dim);text-decoration:none;padding:6px 12px;border-radius:3px;transition:color .15s,background .15s;
+}
+.mast-nav a:hover{color:var(--cream)}
+.mast-nav a[aria-current="page"]{color:var(--dark);background:var(--brass-light)}
+
+.mast-main{padding:44px 32px 38px;text-align:center}
+.mast-eyebrow{
+  margin:0 0 14px;font-family:var(--mono);font-size:12.5px;font-weight:500;letter-spacing:.28em;text-transform:uppercase;color:var(--brass-light);
+  display:flex;align-items:center;justify-content:center;gap:14px;
+}
+.mast-eyebrow::before,.mast-eyebrow::after{content:"";height:1px;width:56px;background:rgba(200,146,70,.55)}
+.mast-eyebrow span{color:rgba(200,146,70,.7)}
+.mast-h1{margin:0;line-height:1}
+.mast-title{
+  font-family:var(--serif);font-weight:500;font-size:clamp(52px,7.4vw,92px);letter-spacing:-.025em;
+  color:var(--cream);text-decoration:none;display:inline-block;font-optical-sizing:auto;
+}
+.mast-meta{
+  margin:22px auto 0;display:inline-flex;align-items:center;gap:14px;
+  font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--cream-dim);
+  padding-top:16px;border-top:1px solid rgba(200,146,70,.45);min-width:min(420px,100%);justify-content:center;
+}
+.mast-issue{color:var(--brass-light)}
+.mast-sep{color:rgba(200,146,70,.7)}
+
+/* Intro deck */
+.intro-strip{background:var(--dark-2);border-top:1px solid rgba(247,244,237,.06)}
+.intro-strip .wrap{padding-top:22px;padding-bottom:24px}
+.site-intro{
+  margin:0 auto;max-width:960px;padding:2px 0 2px 22px;border-left:3px solid var(--brass-light);
+  font-family:var(--serif);font-size:19px;line-height:1.55;color:#E6E1D6;font-weight:400;
+}
+.intro-label{
+  display:block;margin-bottom:6px;font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--brass-light);
+}
+
+/* ------------------------------------------------------------- Filter bar */
+.filter-bar{
+  position:sticky;top:0;z-index:40;background:rgba(243,240,232,.94);
+  -webkit-backdrop-filter:saturate(140%) blur(10px);backdrop-filter:saturate(140%) blur(10px);
+  border-bottom:1px solid var(--border-strong);
+}
+.filter-inner{display:flex;gap:8px;align-items:center;padding-top:12px;padding-bottom:12px;overflow-x:auto;scrollbar-width:none}
 .filter-inner::-webkit-scrollbar{display:none}
-.filter-btn{flex:0 0 auto;font:600 12.5px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--slate);
-  background:transparent;border:1px solid transparent;border-radius:2px;padding:8px 12px;cursor:pointer;
-  transition:color .15s,border-color .15s,background .15s}
-.filter-btn:hover{color:var(--ink);border-color:var(--rule)}
-.filter-btn.is-active{color:#fff;background:var(--ink);border-color:var(--ink)}
-.filter-btn.is-empty:not(.is-active){opacity:.45}
-.filter-count{margin-left:6px;font-weight:500;opacity:.6;font-size:11px}
-.filter-empty{text-align:center;color:var(--slate);padding:48px 0;font-family:var(--serif);font-size:20px}
-.link-btn{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
+.filter-btn{
+  flex:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+  font-family:var(--mono);font-size:11.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-2);background:transparent;border:1px solid var(--border-strong);border-radius:999px;
+  padding:7px 13px 7px 14px;transition:background .15s,color .15s,border-color .15s;
+}
+.filter-btn:hover{border-color:var(--ink);color:var(--ink)}
+.filter-btn.is-active{background:var(--dark);border-color:var(--dark);color:var(--cream)}
+.filter-count{
+  font-size:10.5px;letter-spacing:.04em;min-width:18px;text-align:center;padding:1px 5px;border-radius:999px;
+  background:rgba(22,27,34,.08);color:var(--muted);
+}
+.filter-btn.is-active .filter-count{background:var(--brass-light);color:var(--dark)}
+.filter-btn.is-empty{opacity:.45}
 
-/* Main */
-main{padding-top:34px;padding-bottom:56px}
-.edition-banner{margin:0 0 22px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
-.edition-banner a{color:var(--accent);font-weight:600;text-decoration:none}
-.edition-intro{font-family:var(--serif);font-size:21px;line-height:1.5;max-width:760px;margin:0 0 30px;color:#2a2a2a}
-.empty-note{text-align:center;padding:60px 0;color:var(--slate)}
-.empty-note h2{font-family:var(--serif);color:var(--ink);font-weight:600}
+/* ------------------------------------------------------------------- Main */
+main{padding-top:36px;padding-bottom:64px}
+.edition-banner{
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;margin:0 0 28px;padding:12px 18px;
+  background:var(--dark);color:var(--cream);border-left:4px solid var(--brass-light);border-radius:3px;
+  font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+}
+.edition-banner a{color:var(--brass-light);text-decoration:none}
+.edition-banner a:hover{text-decoration:underline}
+.edition-intro{font-family:var(--serif);font-size:20px;max-width:820px;margin:0 0 28px}
 
-/* Stories — shared */
-.story{background:var(--card);border:1px solid var(--rule)}
-.story-kicker{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.rank{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
-.cat-pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;
-  color:var(--accent);border:1px solid var(--accent);padding:3px 8px 2px;border-radius:2px;line-height:1.2}
-.story-headline{font-family:var(--serif);font-weight:600;letter-spacing:-.005em;margin:0;color:var(--ink)}
-.story-headline a{text-decoration:none}
-.story-headline a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-.story-source{margin-top:10px}
-.source-link{font-size:13px;font-weight:600;letter-spacing:.03em;color:var(--slate);text-decoration:none;border-bottom:1px solid var(--rule)}
-a.source-link:hover{color:var(--accent);border-color:var(--accent)}
-.source-plain{border:0}
-.story-media{margin:0;background:var(--bg-alt);overflow:hidden;position:relative}
-.story-media img{width:100%;height:100%;object-fit:cover;aspect-ratio:16/9}
-.story-media figcaption{position:absolute;right:0;bottom:0;background:rgba(20,20,20,.7);color:#fff;font-size:10.5px;
-  letter-spacing:.04em;padding:2px 7px}
-.story-video{aspect-ratio:16/9;background:#000}
-.story-video iframe,.story-video video{position:absolute;inset:0;width:100%;height:100%;border:0}
-.video-link a{color:var(--accent);font-weight:600;font-size:14px}
+.story-block{margin:0 0 52px}
+.block-head{display:flex;align-items:center;gap:18px;margin:0 0 22px}
+.block-title{
+  margin:0;font-family:var(--serif);font-weight:600;font-size:28px;letter-spacing:-.01em;line-height:1.1;color:var(--ink);white-space:nowrap;
+}
+.block-rule{flex:1;height:1px;background:var(--border-strong);position:relative}
+.block-rule::before{content:"";position:absolute;left:0;top:-1px;width:64px;height:3px;background:var(--brass)}
+.block-note{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--brass);white-space:nowrap}
 
-.tldr{display:flex;gap:14px;align-items:flex-start;background:var(--bg-alt);border-top:1px solid var(--rule);
-  border-bottom:1px solid var(--rule);padding:12px 16px;margin:0 0 18px}
-.tldr-label{flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.14em;color:#fff;background:var(--ink);
-  padding:4px 7px 3px;border-radius:2px;margin-top:3px}
-.tldr p{margin:0;font-weight:500;font-size:16px;line-height:1.5}
-.section-label{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
-.analysis p{margin:0 0 10px;font-size:16.5px;line-height:1.65;color:#232323}
+/* Shared story bits */
+.story{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;position:relative;
+}
+.story-kicker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.rank{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--brass)}
+.cat-pill{
+  display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+  padding:4px 9px 3px;border-radius:3px;line-height:1.3;color:#fff;background:var(--cat-news);
+}
+.cat-politics{background:var(--cat-politics)}
+.cat-business{background:var(--cat-business)}
+.cat-finance{background:var(--cat-finance)}
+.cat-sports{background:var(--cat-sports)}
+.cat-entertainment{background:var(--cat-entertainment)}
+.cat-technology{background:var(--cat-technology)}
+.cat-culture{background:var(--cat-culture)}
+
+.story-headline{margin:0;font-family:var(--serif);font-weight:600;color:var(--ink);letter-spacing:-.012em;line-height:1.12;text-wrap:balance}
+.story-headline a{text-decoration:none;color:inherit;transition:color .15s}
+.story-headline a:hover{color:var(--rust)}
+.story-source{margin-top:14px}
+.source-link{
+  font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--ink-2);text-decoration:none;
+  border-bottom:1px solid var(--brass);padding-bottom:2px;transition:color .15s;
+}
+.source-link:hover{color:var(--rust);border-color:var(--rust)}
+.source-plain{border-bottom:0}
+
+.story-media{margin:0;position:relative;background:var(--paper-2);overflow:hidden}
+.story-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.story-media figcaption{
+  position:absolute;right:0;bottom:0;background:rgba(18,23,32,.78);color:var(--cream);
+  font-family:var(--mono);font-size:10px;letter-spacing:.06em;padding:3px 8px;
+}
+.story-video{aspect-ratio:16/9}
+.story-video iframe,.story-video video{display:block;width:100%;height:100%;border:0}
+
+.tldr{background:var(--paper);border-left:3px solid var(--brass);padding:12px 16px;border-radius:0 4px 4px 0}
+.tldr p{margin:0;font-size:15px;line-height:1.6;color:var(--ink)}
+.tldr-label{
+  display:block;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);margin-bottom:4px;
+}
+.section-label{
+  margin:0 0 8px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);
+  display:flex;align-items:center;gap:10px;
+}
+.section-label::after{content:"";flex:1;height:1px;background:var(--border)}
+.analysis p{margin:0 0 10px;font-size:15.5px;line-height:1.68;color:var(--ink-2)}
 .analysis p:last-child{margin-bottom:0}
 
-.real-story{margin-top:20px;border-left:4px solid var(--accent);background:var(--accent-tint);padding:14px 18px 15px}
-.real-story-label{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);
-  display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:6px}
-.real-story-sub{font-family:var(--serif);font-style:italic;font-weight:400;font-size:13.5px;letter-spacing:0;
-  text-transform:none;color:var(--slate)}
-.real-story-text p{margin:0 0 8px;font-size:16px;line-height:1.6;color:var(--ink)}
-.real-story-text p:last-child{margin:0}
-.story-foot{margin-top:16px}
-
-/* Hero */
-.story-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
-  grid-template-areas:"head media" "body body";margin-bottom:40px;border-top:3px solid var(--ink)}
-.story-hero.no-media{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "body"}
-.story-hero .story-head{grid-area:head;padding:30px 34px 24px;display:flex;flex-direction:column;justify-content:center}
-.story-hero .story-media{grid-area:media;border-left:1px solid var(--rule);display:flex;flex-direction:column;justify-content:center;background:var(--ink)}
-.story-hero .story-media img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:center 20%}
-.story-hero .story-body{grid-area:body;padding:24px 34px 32px;border-top:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
-.story-hero .story-body .tldr{grid-column:1 / -1;margin-bottom:0}
-.story-hero .story-body .real-story{margin-top:0}
-.story-hero .story-headline{font-size:clamp(30px,3.6vw,46px);line-height:1.08}
-.story-hero .rank{color:var(--accent)}
-.story-hero.no-media .story-head,.story-hero.no-media .story-body{max-width:880px}
-
-/* Cards */
-.stories-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
-.story-card{display:flex;flex-direction:column;border-top:2px solid var(--ink)}
-.story-card .story-head{padding:20px 22px 16px}
-.story-card .story-headline{font-size:25px;line-height:1.15}
-.story-card .story-media{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
-.story-card .story-body{padding:18px 22px 22px;display:flex;flex-direction:column;flex:1}
-.story-card .story-foot{margin-top:auto;padding-top:16px}
-.story-card .tldr{margin-left:-22px;margin-right:-22px;padding-left:22px;padding-right:22px;flex-direction:column;gap:6px}
-.story-card .tldr-label{align-self:flex-start;margin-top:0}
-
-/* Pager */
-.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:44px;padding-top:18px;
-  border-top:3px double var(--ink);font-size:14px;font-weight:600}
-.pager a{text-decoration:none}
-.pager a:hover{color:var(--accent)}
-.pager-archive{letter-spacing:.08em;text-transform:uppercase;font-size:12px;color:var(--slate)}
-
-/* Archive */
-.archive-main{max-width:900px}
-.archive-title{font-family:var(--serif);font-weight:600;font-size:clamp(34px,5vw,52px);margin:0 0 4px}
-.archive-sub{margin:0 0 30px;color:var(--slate);font-family:var(--serif);font-style:italic;font-size:19px}
-.archive-month{margin-bottom:34px}
-.archive-month h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--slate);
-  border-bottom:2px solid var(--ink);padding-bottom:8px;margin:0}
-.archive-list{list-style:none;margin:0;padding:0}
-.archive-item a{display:flex;align-items:center;gap:20px;padding:16px 4px;border-bottom:1px solid var(--rule);text-decoration:none}
-.archive-item a:hover{background:var(--bg-alt)}
-.archive-item a:hover .archive-lead{color:var(--accent)}
-.archive-date{flex:0 0 60px;text-align:center;border-right:1px solid var(--rule);padding-right:14px}
-.archive-day{display:block;font-family:var(--serif);font-size:28px;font-weight:600;line-height:1}
-.archive-dow{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--slate);margin-top:3px}
-.archive-info{flex:1;min-width:0}
-.archive-lead{display:block;font-family:var(--serif);font-size:21px;line-height:1.25;font-weight:500}
-.archive-meta{display:block;font-size:12.5px;color:var(--slate);margin-top:4px}
-.archive-latest{margin-left:8px;color:var(--accent);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:10.5px}
-.archive-arrow{color:var(--slate);font-size:18px}
-
-/* Footer */
-.site-footer{border-top:3px double var(--ink);background:var(--bg-alt);padding:36px 0 30px;font-size:14px;color:var(--slate)}
-.foot-inner{display:grid;grid-template-columns:2fr 1fr;gap:28px 40px}
-.foot-title{font-family:var(--serif);font-weight:700;font-size:24px;text-transform:uppercase;letter-spacing:.02em;
-  color:var(--ink);text-decoration:none}
-.foot-brand p{margin:8px 0 0;max-width:460px}
-.foot-links h2{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
-.foot-links ul{list-style:none;margin:0;padding:0}
-.foot-links li{margin:0 0 4px}
-.foot-links a{text-decoration:none}
-.foot-links a:hover{color:var(--accent)}
-.foot-recent{margin-top:8px !important;padding-top:8px !important;border-top:1px solid var(--rule)}
-.foot-note{grid-column:1/-1;margin:6px 0 0;padding-top:16px;border-top:1px solid var(--rule);font-size:12.5px}
-
-.is-hidden{display:none !important}
-
-/* Responsive */
-@media (max-width:1024px){
-  .stories-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.real-story{
+  background:var(--rust-tint);border:1px solid var(--rust-tint-2);border-left:5px solid var(--rust);
+  border-radius:0 4px 4px 0;padding:16px 18px 16px 18px;
 }
-@media (max-width:860px){
-  .story-hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "media" "body"}
-  .story-hero .story-media{border-left:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
-  .story-hero .story-media img{aspect-ratio:16/9;min-height:0;height:auto}
-  .story-hero .story-head{padding:24px 22px 16px}
-  .story-hero .story-body{padding:20px 22px 26px;border-top:0;display:block}
-  .story-hero .story-body .tldr{margin-bottom:18px}
-  .story-hero .story-body .real-story{margin-top:20px}
+.real-story-label{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:8px}
+.rs-title{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--rust)}
+.real-story-sub{font-family:var(--serif);font-style:italic;font-size:14.5px;color:#7A4A43}
+.real-story-text p{margin:0 0 10px;font-size:15px;line-height:1.66;color:#2A2320}
+.real-story-text p:last-child{margin-bottom:0}
+.video-link{margin:12px 0 0;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.video-link a{color:var(--rust)}
+
+/* ------------------------------------------------------------- Lead story */
+.story-lead{border-top:6px solid var(--dark);box-shadow:0 2px 4px rgba(22,27,34,.05),0 24px 48px -24px rgba(22,27,34,.3)}
+.lead-top{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:stretch}
+.lead-copy{padding:40px 44px 40px 44px;display:flex;flex-direction:column;justify-content:center}
+.story-lead .story-headline{font-size:clamp(32px,3.6vw,48px);line-height:1.06;letter-spacing:-.02em}
+.story-lead .rank{color:var(--rust)}
+.lead-media{position:relative;min-height:100%;background:var(--paper-2)}
+.lead-media .story-media{position:absolute;inset:0;height:100%}
+.lead-media .story-media.story-video{position:relative;aspect-ratio:16/10}
+.story-lead.no-media .lead-top{grid-template-columns:1fr}
+.story-lead.no-media .lead-copy{padding-right:44px}
+
+.tldr-ribbon{
+  background:var(--dark);border-left:0;border-radius:0;border-top:1px solid rgba(200,146,70,.35);
+  padding:20px 44px 22px;display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start;
+}
+.tldr-ribbon .tldr-label{
+  margin:3px 0 0;color:var(--dark);background:var(--brass-light);padding:4px 9px 3px;border-radius:3px;letter-spacing:.18em;
+}
+.tldr-ribbon p{color:var(--cream);font-family:var(--serif);font-size:20px;line-height:1.5}
+
+.lead-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;padding:32px 44px 38px;align-items:start}
+.lead-bottom .analysis p{font-size:16px}
+.lead-bottom .real-story{padding:20px 22px}
+.lead-bottom .real-story-text p{font-size:15.5px}
+.lead-bottom .video-link{grid-column:1/-1}
+
+/* --------------------------------------------------------- Feature row */
+.feature-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:28px}
+.story-feature{display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+.story-feature:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}
+.story-feature .story-media{aspect-ratio:16/9;border-bottom:1px solid var(--border)}
+.story-feature .story-head{padding:28px 32px 0}
+.story-feature .story-headline{font-size:clamp(26px,2.3vw,32px);line-height:1.1}
+.story-feature .story-body{padding:20px 32px 32px;display:flex;flex-direction:column;gap:20px;flex:1}
+.story-feature .tldr p{font-size:15.5px}
+
+/* -------------------------------------------------------- Briefing grid */
+.briefing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+.story-card{display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+.story-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}
+.story-card .story-media{aspect-ratio:16/9;border-bottom:1px solid var(--border)}
+.story-card .story-head{position:relative;padding:24px 28px 0}
+.story-card .rank-num{
+  position:absolute;right:24px;top:14px;font-family:var(--serif);font-weight:500;font-size:58px;line-height:1;
+  color:transparent;-webkit-text-stroke:1.2px rgba(176,125,54,.55);letter-spacing:-.03em;pointer-events:none;
+}
+.story-card .story-kicker{padding-right:84px}
+.story-card .story-headline{font-size:25px;line-height:1.14;padding-right:0}
+.story-card .story-body{padding:18px 28px 28px;display:flex;flex-direction:column;gap:18px;flex:1}
+.story-card .real-story{margin-top:auto}
+
+/* --------------------------------------------------------------- Pager */
+.pager{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;margin-top:8px;padding:22px 0 0;border-top:1px solid var(--border-strong);
+  font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+}
+.pager a{text-decoration:none;color:var(--ink-2)}
+.pager a:hover{color:var(--rust)}
+.pager-next{text-align:right}
+.pager-archive{color:var(--brass)!important;border:1px solid var(--brass);border-radius:999px;padding:7px 16px}
+
+.filter-empty,.empty-note{
+  text-align:center;padding:48px 20px;font-family:var(--serif);font-size:22px;color:var(--ink-2);
+  border:1px dashed var(--border-strong);border-radius:var(--radius);background:rgba(255,255,255,.5);
+}
+.link-btn{background:none;border:0;color:var(--rust);cursor:pointer;text-decoration:underline;font-family:var(--sans);font-size:16px;padding:0}
+
+/* -------------------------------------------------------------- Archive */
+.archive-main{padding-top:44px}
+.archive-head{margin:0 0 36px;padding-bottom:22px;border-bottom:1px solid var(--border-strong);position:relative}
+.archive-head::after{content:"";position:absolute;left:0;bottom:-2px;width:88px;height:3px;background:var(--brass)}
+.archive-kicker{margin:0 0 8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--brass)}
+.archive-title{margin:0;font-family:var(--serif);font-weight:500;font-size:clamp(42px,5.5vw,64px);letter-spacing:-.02em;line-height:1}
+.archive-sub{margin:12px 0 0;font-family:var(--serif);font-style:italic;font-size:19px;color:var(--ink-2)}
+.archive-month{margin:0 0 36px}
+.archive-month h3{margin:0 0 14px;font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.archive-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.archive-item a{
+  display:grid;grid-template-columns:92px 1fr auto;align-items:center;gap:24px;
+  background:var(--card);border:1px solid var(--border);border-left:4px solid var(--dark);border-radius:var(--radius);
+  padding:20px 26px 20px 22px;text-decoration:none;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s,border-color .2s;
+}
+.archive-item a:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover);border-left-color:var(--brass)}
+.archive-date{display:flex;flex-direction:column;align-items:center;border-right:1px solid var(--border);padding-right:22px}
+.archive-day{font-family:var(--serif);font-size:40px;line-height:1;color:var(--ink);font-weight:500}
+.archive-dow{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);margin-top:6px}
+.archive-info{display:flex;flex-direction:column;gap:5px;min-width:0}
+.archive-issue{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--brass)}
+.archive-lead{font-family:var(--serif);font-size:23px;line-height:1.2;font-weight:600;color:var(--ink)}
+.archive-meta{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:var(--muted)}
+.archive-latest{display:inline-block;margin-left:8px;background:var(--rust);color:#fff;padding:2px 7px 1px;border-radius:3px;letter-spacing:.16em;font-size:10px}
+.archive-arrow{font-size:24px;color:var(--brass)}
+
+/* --------------------------------------------------------------- Footer */
+.site-footer{background:var(--dark);color:var(--cream-dim);border-top:4px solid var(--brass-light);margin-top:24px}
+.foot-inner{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px 48px;padding-top:48px;padding-bottom:40px}
+.foot-eyebrow{margin:0 0 8px;font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--brass-light)}
+.foot-title{display:inline-block;font-family:var(--serif);font-weight:500;font-size:38px;letter-spacing:-.02em;color:var(--cream);text-decoration:none;line-height:1.05}
+.foot-desc{margin:12px 0 0;max-width:520px;font-size:15px;line-height:1.6}
+.foot-links h2{margin:0 0 12px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--brass-light)}
+.foot-links ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+.foot-recent{margin-top:10px!important}
+.foot-links a{font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;color:var(--cream);text-decoration:none;border-bottom:1px solid rgba(200,146,70,.5);padding-bottom:1px}
+.foot-links a:hover{color:var(--brass-light)}
+.foot-note{grid-column:1/-1;margin:8px 0 0;padding-top:22px;border-top:1px solid rgba(247,244,237,.1);font-size:12.5px;line-height:1.6;color:#9A958A}
+.foot-brandline{display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--cream);margin-bottom:6px}
+
+/* ----------------------------------------------------------- Responsive */
+@media (max-width:1024px){
+  .lead-copy{padding:32px 32px 34px}
+  .lead-bottom{padding:28px 32px 32px;gap:28px}
+  .tldr-ribbon{padding:18px 32px 20px}
+  .story-card .story-headline{font-size:23px}
+}
+@media (max-width:900px){
+  .lead-top{grid-template-columns:1fr}
+  .lead-media{aspect-ratio:16/9}
+  .lead-media .story-media{position:absolute}
+  .lead-bottom{grid-template-columns:1fr;gap:24px}
+  .briefing-grid{grid-template-columns:1fr}
+  .feature-row{grid-template-columns:1fr}
 }
 @media (max-width:680px){
-  body{font-size:16px}
-  .wrap{padding-left:16px;padding-right:16px}
+  body{font-size:15.5px}
+  .wrap{padding-left:18px;padding-right:18px}
+  .mast-top-inner{min-height:44px}
   .mast-top-left{display:none}
   .mast-top-inner{justify-content:flex-end}
-  .mast-main{padding-top:22px}
-  main{padding-top:22px}
-  .stories-grid{grid-template-columns:minmax(0,1fr);gap:20px}
-  .filter-bar{position:static}
-  .foot-inner{grid-template-columns:1fr}
+  .mast-nav a{padding:6px 10px}
+  .mast-main{padding:30px 18px 26px}
+  .mast-eyebrow{font-size:11px;letter-spacing:.22em;gap:10px;margin-bottom:12px}
+  .mast-eyebrow::before,.mast-eyebrow::after{width:24px}
+  .mast-title{font-size:clamp(44px,13.5vw,60px)}
+  .mast-meta{margin-top:18px;padding-top:13px;font-size:10.5px;letter-spacing:.14em;gap:10px;min-width:0}
+  .intro-strip .wrap{padding-top:18px;padding-bottom:20px}
+  .site-intro{font-size:16.5px;line-height:1.55;padding-left:16px}
+  .filter-inner{padding-left:18px;padding-right:18px;gap:6px}
+  .filter-btn{font-size:11px;padding:6px 11px 6px 12px}
+  main{padding-top:24px;padding-bottom:44px}
+  .story-block{margin-bottom:40px}
+  .block-head{gap:12px;margin-bottom:16px}
+  .block-title{font-size:24px}
+  .block-note{font-size:10.5px;letter-spacing:.14em}
+  .story-lead .story-headline{font-size:30px}
+  .lead-copy{padding:24px 20px 26px}
+  .tldr-ribbon{grid-template-columns:1fr;gap:10px;padding:18px 20px 20px}
+  .tldr-ribbon .tldr-label{justify-self:start}
+  .tldr-ribbon p{font-size:17.5px}
+  .lead-bottom{padding:22px 20px 24px}
+  .story-feature .story-head{padding:22px 20px 0}
+  .story-feature .story-body{padding:16px 20px 24px}
+  .story-feature .story-headline{font-size:26px}
+  .story-card .story-head{padding:22px 20px 0}
+  .story-card .story-body{padding:16px 20px 22px}
+  .story-card .rank-num{font-size:46px;right:18px;top:14px}
+  .story-card .story-headline{font-size:23px}
+  .real-story{padding:14px 14px 14px 15px}
+  .pager{gap:10px;font-size:11px;letter-spacing:.08em}
+  .pager-archive{padding:6px 12px}
+  .archive-item a{grid-template-columns:64px 1fr;gap:16px;padding:16px 16px 16px 14px}
+  .archive-date{padding-right:14px}
+  .archive-day{font-size:32px}
   .archive-lead{font-size:19px}
-  .story-card .story-headline{font-size:24px}
+  .archive-arrow{display:none}
+  .foot-inner{grid-template-columns:1fr;padding-top:36px;padding-bottom:32px}
+  .foot-title{font-size:32px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important}
 }
 @media print{
-  .filter-bar,.pager,.mast-nav{display:none}
-  .story{break-inside:avoid}
+  .filter-bar,.mast-nav,.pager{display:none}
+  .story{box-shadow:none;break-inside:avoid}
 }
 """
 
-JS = r"""/* Daily Real Story — category filter + image fallback. Generated by build_site.py */
+JS = r"""/* What I'm Reading — category filter + image fallback. Generated by build_site.py */
 (function () {
   "use strict";
 
   // If an image fails to load, remove its figure so no broken-image icon shows.
+  function dropImage(img) {
+    var fig = img.closest(".story-media");
+    var story = img.closest(".story");
+    if (fig) fig.remove();
+    if (story) {
+      var holder = story.querySelector(".lead-media");
+      if (holder && !holder.querySelector(".story-media")) holder.remove();
+      if (!story.querySelector(".story-media")) story.classList.add("no-media");
+    }
+  }
+
   document.addEventListener("error", function (e) {
     var t = e.target;
-    if (t && t.tagName === "IMG") {
-      var fig = t.closest(".story-media");
-      var story = t.closest(".story");
-      if (fig) fig.remove();
-      if (story && !story.querySelector(".story-media")) story.classList.add("no-media");
-    }
+    if (t && t.tagName === "IMG") dropImage(t);
   }, true);
 
   function init() {
-    // Catch images that already failed before this script ran.
     Array.prototype.forEach.call(document.querySelectorAll(".story-media img"), function (img) {
-      if (img.complete && img.naturalWidth === 0) {
-        var fig = img.closest(".story-media");
-        var story = img.closest(".story");
-        if (fig) fig.remove();
-        if (story) story.classList.add("no-media");
-      }
+      if (img.complete && img.naturalWidth === 0) dropImage(img);
     });
 
     var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-filter]"));
     var stories = Array.prototype.slice.call(document.querySelectorAll(".story[data-category]"));
+    var blocks = Array.prototype.slice.call(document.querySelectorAll(".story-block"));
     var empty = document.querySelector(".filter-empty");
-    var grid = document.querySelector(".stories-grid");
     if (!buttons.length || !stories.length) return;
 
     var known = { all: "all" };
@@ -717,13 +1015,16 @@ JS = r"""/* Daily Real Story — category filter + image fallback. Generated by 
         s.classList.toggle("is-hidden", !match);
         if (match) shown++;
       });
+      // Hide a section (lead / features / briefing) and its heading when none of its stories match.
+      blocks.forEach(function (blk) {
+        blk.classList.toggle("is-hidden", !blk.querySelector(".story:not(.is-hidden)"));
+      });
       buttons.forEach(function (b) {
         if (!b.classList.contains("filter-btn")) return;
         var on = b.getAttribute("data-filter") === cat;
         b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
-      if (grid) grid.classList.toggle("is-hidden", !grid.querySelector(".story:not(.is-hidden)"));
       if (empty) empty.hidden = shown !== 0;
       if (updateHash && window.history && history.replaceState) {
         history.replaceState(null, "", cat === "all"
@@ -746,7 +1047,7 @@ JS = r"""/* Daily Real Story — category filter + image fallback. Generated by 
 })();
 """
 
-ROOT_NETLIFY_TOML = """# Daily Real Story — Netlify config
+ROOT_NETLIFY_TOML = """# What I'm Reading (Ross Levinsohn) — Netlify config
 [build]
   publish = "site"
 
@@ -775,6 +1076,10 @@ def write(path, content):
     path.write_text(content, encoding="utf-8")
 
 
+def edition_title(date_iso):
+    return f"{SITE_NAME} — {short_date(date_iso)} | {AUTHOR}"
+
+
 def build():
     if SITE_DIR.exists():
         shutil.rmtree(SITE_DIR)
@@ -791,19 +1096,16 @@ def build():
         write(ROOT / "netlify.toml", ROOT_NETLIFY_TOML)
 
     if editions:
-        latest = editions[0]
-        title = f"{SITE_NAME} — {short_date(latest['date'])}"
-        write(SITE_DIR / "index.html", page(title, edition_body(latest, editions, "", True), "", TAGLINE))
+        write(SITE_DIR / "index.html", page(f"{SITE_NAME} — {AUTHOR}", edition_body(editions[0], editions, "", True), "", INTRO))
     else:
-        write(SITE_DIR / "index.html", page(SITE_NAME, empty_home(), "", TAGLINE))
+        write(SITE_DIR / "index.html", page(f"{SITE_NAME} — {AUTHOR}", empty_home(), "", INTRO))
 
     for e in editions:
-        title = f"{SITE_NAME} — {short_date(e['date'])}"
         write(SITE_DIR / "editions" / f"{e['date']}.html",
-              page(title, edition_body(e, editions, "../", e is editions[0]), "../", TAGLINE))
+              page(edition_title(e["date"]), edition_body(e, editions, "../", e is editions[0]), "../", INTRO))
 
     write(SITE_DIR / "archive.html",
-          page(f"Archive — {SITE_NAME}", archive_body(editions), "", f"Archive of {SITE_NAME} editions."))
+          page(f"Archive — {SITE_NAME} | {AUTHOR}", archive_body(editions), "", f"Archive of {SITE_NAME} editions, curated by {AUTHOR}."))
 
     total = sum(len(e["stories"]) for e in editions)
     print(f"Built {len(editions)} edition(s), {total} stories -> {SITE_DIR}")

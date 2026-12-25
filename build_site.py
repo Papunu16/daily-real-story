@@ -379,7 +379,7 @@ def filter_bar(stories):
             + "".join(btns) + "</div></nav>")
 
 
-def masthead(prefix, active, date_iso=None, issue_no=None):
+def masthead(prefix, active, date_iso=None, issue_no=None, intro=True):
     if date_iso:
         bits = []
         if issue_no:
@@ -392,6 +392,10 @@ def masthead(prefix, active, date_iso=None, issue_no=None):
     def navlink(href, lbl, key):
         cur = ' aria-current="page"' if key == active else ""
         return f'<a href="{prefix}{href}"{cur}>{lbl}</a>'
+
+    intro_strip = (f'<div class="intro-strip"><div class="wrap">'
+                   f'<p class="site-intro"><span class="intro-label">About this brief</span>{esc(INTRO)}</p>'
+                   '</div></div>') if intro else ""
 
     return f"""<header class="masthead">
   <div class="mast-top"><div class="wrap mast-top-inner">
@@ -411,24 +415,24 @@ def masthead(prefix, active, date_iso=None, issue_no=None):
     </div>
     <div class="mast-meta">{meta}</div>
   </div>
-  <div class="intro-strip"><div class="wrap">
-    <p class="site-intro"><span class="intro-label">About this brief</span>{esc(INTRO)}</p>
-  </div></div>
+{intro_strip}
 </header>"""
 
 
-def footer(prefix, editions, current_date=None):
+def footer(prefix, editions, current_date=None, column=False):
     recent = [e for e in editions if e["date"] != current_date][:5]
     links = "".join(f'<li><a href="{prefix}editions/{e["date"]}.html">{esc(short_date(e["date"]))}</a></li>'
                     for e in recent)
     recent_block = f'<ul class="foot-recent">{links}</ul>' if links else ""
     year = dt.date.today().year
+    desc = "" if column else ('<p class="foot-desc">Ten stories every morning, the short version, and a straight look at '
+                              'what the headlines are spinning or leaving out.</p>')
     return f"""<footer class="site-footer"><div class="wrap foot-inner">
   <div class="foot-brand">
     <p class="foot-eyebrow">Ross Levinsohn <span aria-hidden="true">·</span> Daily Brief</p>
     <a class="foot-title" href="{prefix}index.html">{esc(SITE_NAME)}</a>
     <p class="foot-subhead">{esc(SITE_SUBHEAD)}</p>
-    <p class="foot-desc">Ten stories every morning, the short version, and a straight look at what the headlines are spinning or leaving out.</p>
+    {desc}
     <p class="foot-substack"><a href="{SUBSTACK_URL}" rel="noopener">Read Ross Report on Substack &#8594;</a></p>
   </div>
   <div class="foot-links">
@@ -547,6 +551,72 @@ def edition_body(edition, editions, prefix, is_home):
     return "\n".join(parts)
 
 
+def is_column(edition):
+    return str(edition["meta"].get("format", "")).lower() == "column"
+
+
+def inline_md(value):
+    """Links, **bold** and *italic* only; everything else is escaped."""
+    out = html.escape(str(value), quote=False)
+
+    def link(m):
+        url = safe_url(html.unescape(m.group(2)))
+        if not url:
+            return m.group(1)
+        return f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{m.group(1)}</a>'
+
+    out = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, out)
+    out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
+    return re.sub(r"\*([^*]+)\*", r"<em>\1</em>", out)
+
+
+def column_title(edition):
+    return f'{text(edition["meta"], "headline")} | {SITE_NAME}'
+
+
+def column_body(edition, editions, prefix, is_home):
+    meta = edition["meta"]
+    idx = editions.index(edition)
+    newer = editions[idx - 1] if idx > 0 else None
+    older = editions[idx + 1] if idx + 1 < len(editions) else None
+    parts = [masthead(prefix, "today" if is_home else "edition", edition["date"], len(editions) - idx, intro=False),
+             '<main id="main" class="column">']
+    if not is_home:
+        parts.append(f'<p class="edition-banner"><span>Archive edition</span> '
+                     f'<a href="{prefix}index.html">Go to today’s edition &#8594;</a></p>')
+    parts.append('<article>')
+    parts.append(f'<p class="column-kicker">The column <span aria-hidden="true">·</span> '
+                 f'<time datetime="{edition["date"]}">{esc(long_date(edition["date"]))}</time></p>')
+    parts.append(f'<h2 class="column-headline">{html.escape(text(meta, "headline"), quote=False)}</h2>')
+    parts.append(f'<p class="column-byline">{esc(meta.get("byline") or AUTHOR)} <span aria-hidden="true">·</span> '
+                 f'{esc(long_date(edition["date"]))}</p>')
+    parts.extend(f'<p class="column-opening">{inline_md(p)}</p>' for p in meta.get("opening", []))
+    sections = meta.get("sections", [])
+    for i, sec in enumerate(sections):
+        closer = i == len(sections) - 1
+        cls = "column-section column-closer" if closer else "column-section"
+        parts.append(f'<section class="{cls}"><h3>{esc(sec["label"])}</h3>')
+        parts.extend(f"<p>{inline_md(p)}</p>" for p in sec.get("paragraphs", []))
+        if closer and meta.get("signoff"):
+            parts.append(f'<p class="column-signoff">{inline_md(meta["signoff"])}</p>')
+        parts.append("</section>")
+    if meta.get("disclosure"):
+        parts.append(f'<p class="column-disclosure"><em>{html.escape(meta["disclosure"], quote=False)}</em></p>')
+    parts.append("</article>")
+    nav = []
+    nav.append(f'<a class="pager-prev" href="{prefix}editions/{older["date"]}.html" rel="prev">&#8592; {esc(short_date(older["date"]))}</a>' if older else "<span></span>")
+    nav.append(f'<a class="pager-archive" href="{prefix}archive.html">All editions</a>')
+    if newer:
+        target = f"{prefix}index.html" if newer is editions[0] else f'{prefix}editions/{newer["date"]}.html'
+        nav.append(f'<a class="pager-next" href="{target}" rel="next">{esc(short_date(newer["date"]))} &#8594;</a>')
+    else:
+        nav.append("<span></span>")
+    parts.append('<nav class="pager" aria-label="Edition navigation">' + "".join(nav) + "</nav>")
+    parts.append("</main>")
+    parts.append(footer(prefix, editions, edition["date"], column=True))
+    return "\n".join(parts)
+
+
 def empty_home():
     return "\n".join([
         masthead("", "today"),
@@ -557,7 +627,8 @@ def empty_home():
 
 
 def archive_body(editions):
-    parts = [masthead("", "archive"), '<main id="main" class="wrap archive-main">',
+    column = bool(editions) and is_column(editions[0])
+    parts = [masthead("", "archive", intro=not column), '<main id="main" class="wrap archive-main">',
              '<div class="archive-head"><p class="archive-kicker">Every edition</p>'
              '<h2 class="archive-title">Archive</h2>',
              f'<p class="archive-sub">Every edition of {esc(SITE_NAME)}, newest first.</p></div>']
@@ -581,17 +652,21 @@ def archive_body(editions):
             d = dt.date.fromisoformat(e["date"])
             issue_no = len(editions) - i
             latest = ' <span class="archive-latest">Latest</span>' if i == 0 else ""
+            summary = f'{len(stories)} stories · {" · ".join(cats)}'
+            if is_column(e):
+                lead = html.escape(text(e["meta"], "headline"), quote=False)
+                summary = "Column · " + " · ".join(s["label"] for s in e["meta"].get("sections", []))
             parts.append(
                 f'<li class="archive-item"><a href="{href}">'
                 f'<span class="archive-date"><span class="archive-day">{d.day:02d}</span>'
                 f'<span class="archive-dow">{d:%a}</span></span>'
                 f'<span class="archive-info"><span class="archive-issue">Edition No. {issue_no}{latest}</span>'
                 f'<span class="archive-lead">{lead}</span>'
-                f'<span class="archive-meta">{len(stories)} stories · {esc(" · ".join(cats))}</span></span>'
+                f'<span class="archive-meta">{esc(summary)}</span></span>'
                 '<span class="archive-arrow" aria-hidden="true">&#8594;</span></a></li>')
         parts.append("</ul></section>")
     parts.append("</main>")
-    parts.append(footer("", editions))
+    parts.append(footer("", editions, column=column))
     return "\n".join(parts)
 
 # --------------------------------------------------------------------------- #
@@ -599,6 +674,28 @@ def archive_body(editions):
 # --------------------------------------------------------------------------- #
 
 CSS = r"""/* Ross Report — curated by Ross Levinsohn. Generated by build_site.py */
+.column{max-width:744px;margin:0 auto;padding:48px 24px 56px}
+.column-kicker{margin:0 0 18px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rust)}
+.column-headline{margin:0 0 18px;font-family:var(--serif);font-weight:600;font-size:clamp(36px,7vw,58px);line-height:1.06;letter-spacing:-.015em;text-wrap:balance}
+.column-byline{margin:0 0 36px;padding-bottom:22px;border-bottom:1px solid var(--border-strong);font-family:var(--sans);font-size:13px;font-weight:600;color:var(--muted)}
+.column article p{font-family:var(--serif);font-size:20px;line-height:1.68;margin:0 0 24px}
+.column article p.column-byline{font-family:var(--sans);font-size:13px;margin-bottom:36px}
+.column article p.column-kicker{font-family:var(--mono);font-size:12px;margin-bottom:18px}
+.column article p.column-opening{font-size:23px;color:var(--ink-2)}
+.column article a{color:inherit;text-decoration:underline;text-decoration-color:var(--brass-light);text-decoration-thickness:1.5px;text-underline-offset:3px}
+.column article a:hover{color:var(--rust);text-decoration-color:var(--rust)}
+.column-section{margin-top:52px}
+.column-section h3{margin:0 0 26px;display:flex;align-items:center;gap:16px;font-family:var(--sans);font-size:14px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--rust)}
+.column-section h3::after{content:"";flex:1;height:1px;background:var(--brass-soft)}
+.column-closer{background:var(--paper-2);border-top:3px solid var(--brass);border-radius:0 0 var(--radius) var(--radius);padding:30px 30px 8px}
+.column article p.column-signoff{font-style:italic}
+.column article p.column-disclosure{margin-top:36px;font-size:16px;line-height:1.6;color:var(--muted)}
+@media (max-width:600px){
+  .column{padding:32px 20px 40px}
+  .column article p{font-size:18.5px}
+  .column article p.column-opening{font-size:20px}
+  .column-closer{padding:24px 18px 4px}
+}
 
 :root{
   --paper:#F3F0E8;
@@ -1134,14 +1231,20 @@ def build():
     if not (ROOT / "netlify.toml").exists():
         write(ROOT / "netlify.toml", ROOT_NETLIFY_TOML)
 
+    def render(e, prefix, is_home):
+        if is_column(e):
+            return page(column_title(e), column_body(e, editions, prefix, is_home), prefix,
+                        text(e["meta"], "dek") or SITE_SUBHEAD)
+        title = f"{SITE_NAME} — {SITE_SUBHEAD}" if prefix == "" else edition_title(e["date"])
+        return page(title, edition_body(e, editions, prefix, is_home), prefix, META_DESCRIPTION)
+
     if editions:
-        write(SITE_DIR / "index.html", page(f"{SITE_NAME} — {SITE_SUBHEAD}", edition_body(editions[0], editions, "", True), "", META_DESCRIPTION))
+        write(SITE_DIR / "index.html", render(editions[0], "", True))
     else:
         write(SITE_DIR / "index.html", page(f"{SITE_NAME} — {SITE_SUBHEAD}", empty_home(), "", META_DESCRIPTION))
 
     for e in editions:
-        write(SITE_DIR / "editions" / f"{e['date']}.html",
-              page(edition_title(e["date"]), edition_body(e, editions, "../", e is editions[0]), "../", META_DESCRIPTION))
+        write(SITE_DIR / "editions" / f"{e['date']}.html", render(e, "../", e is editions[0]))
 
     write(SITE_DIR / "archive.html",
           page(f"Archive — {SITE_NAME} | {SITE_SUBHEAD}", archive_body(editions), "", f"Archive of {SITE_NAME} editions, curated by {AUTHOR}. {SITE_SUBHEAD}."))
@@ -1149,7 +1252,7 @@ def build():
     total = sum(len(e["stories"]) for e in editions)
     print(f"Built {len(editions)} edition(s), {total} stories -> {SITE_DIR}")
     for e in editions:
-        print(f"  {e['date']}: {len(e['stories'])} stories")
+        print(f"  {e['date']}: " + ("column" if is_column(e) else f"{len(e['stories'])} stories"))
     if warnings:
         print(f"{len(warnings)} warning(s).")
     return 0

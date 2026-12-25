@@ -1,0 +1,129 @@
+{
+  "site": "Daily Real Story",
+  "edition_date": "2026-12-25",
+  "edition_label": "Friday, December 25, 2026",
+  "audience": "Men ages 35-75",
+  "generated_at": "2026-12-25T07:55:00.000Z",
+  "stories": [
+    {
+      "rank": 1,
+      "category": "Politics",
+      "headline": "Pentagon Approves 800 Flight Hours and Up to 5,000 National Guard Troops for ICE Deportations",
+      "source_name": "CBS News (with AP)",
+      "source_url": "https://www.cbsnews.com/news/pentagon-memos-us-military-planes-national-guard-deportation/",
+      "image_url": "https://assets2.cbsnewsstatic.com/hub/i/r/2026/12/24/68926d85-5296-4fce-8bf4-3bd50c61aa90/thumbnail/1200x630/fcb1fd873aa608002c8c0354a6aee6c4/gettyimages-2306198277.jpg",
+      "tldr": "Pentagon memos obtained by the AP show the military authorized nine weekly deportation flights (800 flight hours through September 2027) and up to 5,000 National Guard troops to staff ICE processing facilities.",
+      "analysis": "The documents reveal a much deeper Pentagon-DHS integration than the administration has advertised. DoD will pick up the tab for up to six domestic flights a week while DHS reimburses international C-17 and C-130J removals such as Harlingen, Texas, to San Pedro Sula, Honduras. That follows an August Justice Department opinion letting troops detain migrants leaving six newly designated national defense areas on the southern border. Expect fierce fights in the incoming Democratic Congress over military funding and readiness once lawmakers return on Jan. 3.",
+      "real_story_angle": "Left-leaning coverage and Democratic lawmakers frame this as mission creep that drains readiness, weakens state disaster response, and burns through more than $2 billion in defense funds. Administration and conservative framing treats it as straightforward whole-of-government border enforcement. What both sides gloss over are the operational and legal guardrails boxing the effort in: military flights must hit 80% capacity and bar minors, pregnant women, and acute medical cases; a federal judge blocked the 450-bed Guantanamo Bay detainee waystation last week; and a Boston federal judge ordered ICE on Thursday to restore thousands of final-removal detainees to its public online locator.",
+      "angle_type": "media_slant"
+    },
+    {
+      "rank": 2,
+      "category": "Politics",
+      "headline": "Fragile 48-Hour Ukraine Christmas Truce Starts Hours After Deadly Russian Missile Barrage",
+      "source_name": "Radio Free Europe/Radio Liberty",
+      "source_url": "https://www.rferl.org/a/russia-ukraine-christmas-ceasefire-russian-missile-attack/33926992.html",
+      "image_url": "https://gdb.rferl.org/f3c83c6b-c1ef-44ee-a0ba-8fc24be13f81_w1200_h630.jpg",
+      "tldr": "A 48-hour Christmas ceasefire between Russia and Ukraine took effect after Moscow fired more than 80 missiles and 240 drones, killing at least 20 people and knocking out power across Kyiv.",
+      "analysis": "This is the first of three planned holiday pauses - Christmas (Dec. 24-26), New Year (Dec. 31-Jan. 2), and Orthodox Christmas (Jan. 6-8) - that Washington hopes can lay groundwork for a broader 2027 freeze. Major missile barrages stopped once the clock started, though both sides immediately traded accusations of frontline drone and artillery violations. Russia's pre-truce strikes hit energy infrastructure, Red Cross headquarters in Kyiv, and a Canadian diplomatic building, ensuring Ukraine enters winter with damaged grids regardless of a 48-hour lull.",
+      "real_story_angle": "Trump celebrated the pause on Truth Social as achieved at his request, and Putin told Russian state TV that both sides are observing it aside from minor violations. Western and Ukrainian outlets emphasize the brutal pre-truce barrage that killed 20 civilians right before silence took effect. The underreported story is the enforcement gap: Kyiv announced that U.S. European Command launched a joint compliance-monitoring channel including Ukrainian HUR and Russian GRU officers, yet Moscow flatly denied knowing about or participating in it. Without verified monitoring, a temporary holiday pause looks more like tactical reloading than a durable settlement.",
+      "angle_type": "underreported"
+    },
+    {
+      "rank": 3,
+      "category": "Finance",
+      "headline": "Wall Street Caps Record Six-Day Pre-Christmas Rally Even as 10-Year Yield Tops 5% and Fed Hike Looms",
+      "source_name": "CNBC",
+      "source_url": "https://www.cnbc.com/2026/12/23/stock-market-today-live-updates.html",
+      "image_url": "https://image.cnbcfm.com/api/v1/image/108561431-1796131269570-gettyimages-2307059170-AFP_D9373ZA.jpeg?v=1796131287&w=1920&h=1080",
+      "tldr": "The Dow rose 0.86% to 50,539.15 and the S&P 500 climbed 0.71% to 7,430.93 in Thursday's shortened session, capping the S&P's best six-day pre-Christmas stretch on record (+6.55%).",
+      "analysis": "Broad buying lifted all 11 S&P 500 sectors and all 30 Dow components as investors cheered the six-month U.S.-China trade truce extension and Anthropic's post-IPO high following its record $81.3 billion November listing. The S&P 500 pushed back above its 40-week moving average and sits about 8.6% higher for the year. Before you chase the momentum next week, note that Thursday's holiday volume was just 10.42 billion shares - roughly 44% below the 20-day average - and the Santa Claus rally window has actually failed three years in a row.",
+      "real_story_angle": "Market wraps are leaning heavily into holiday cheer and technical breakouts, glossing over three hard macro realities waiting when institutional desks return. First, the 10-year Treasury yield sits above 5.03% and CME FedWatch puts an 85% probability on a January Fed rate hike under Chair Kevin Warsh after 3.4% core PCE. Second, the Philadelphia Semiconductor Index still fell 4.4% on the week. Third, after markets closed early at 1 p.m. ET Thursday, Trump reversed his earlier hesitation and told NBC News he will sign Congress's unanimous China AI chip crackdown - prompting Beijing to threaten countermeasures and weakening the yuan on Friday.",
+      "angle_type": "underreported"
+    },
+    {
+      "rank": 4,
+      "category": "Business",
+      "headline": "U.S. Diesel Falls Below $5 a Gallon for First Time Since July, Offering Freight Relief With a Catch",
+      "source_name": "Just The News",
+      "source_url": "https://justthenews.com/politics-policy/energy/diesel-prices-drop-below-5-gallon-first-time-july",
+      "image_url": "https://justthenews.com/sites/default/files/styles/social_media_share/public/2022-07/GettyImages-1242003057.jpg?h=69f2b9d0&itok=hq_BP4cm",
+      "tldr": "National average retail diesel fell to $4.98-$4.99 a gallon on Christmas Eve, down from its $6.52 September peak, while regular gas averaged $3.35.",
+      "analysis": "Diesel powers trucking, farming, construction, and freight, so dropping back below $5 takes real pressure off shipping and grocery costs heading into 2027. Record-high U.S. refinery output and alternative Middle East pipeline routes finally caught up with wholesale declines, pushing WTI crude back near $80 a barrel from fall spikes above $100. For operators and business owners budgeting 2027 fleet costs, wholesale trends suggest a bit more room to ease in the near term, though energy markets remain one headline away from another spike.",
+      "real_story_angle": "Conservative and business coverage plays sub-$5 diesel as a welcome turn against inflation, while left-leaning outlets tie elevated pump prices directly to the Iran war and November's midterm backlash. The real story is the high floor still sitting under American energy costs: diesel remains roughly $1.40 per gallon higher than last Christmas's $3.58 average, gasoline is still 50 cents above last year, and WTI crude is far above its pre-war mid-$60s range. Because Iranian forces are still blockading the Strait of Hormuz and Houthi militants control more of Yemen's coast, relief depends on U.S. refineries running flat-out with almost zero margin for an outage.",
+      "angle_type": "media_slant"
+    },
+    {
+      "rank": 5,
+      "category": "Business",
+      "headline": "Trump Signs First Five-Year Farm Bill Since 2018, Expanding E15 Ethanol While Delaying SNAP Cuts",
+      "source_name": "The Guardian (with AP)",
+      "source_url": "https://www.theguardian.com/us-news/2026/dec/24/trump-farm-bill",
+      "image_url": "https://i.guim.co.uk/img/media/2c56e9ac6e12a818572d4d1f49e558efae4efac8/346_0_3459_2767/master/3459.jpg?width=1200&height=630&quality=85&auto=format&fit=crop&precrop=40:21,offset-x50,offset-y0&overlay-align=bottom%2Cleft&overlay-width=100p&overlay-base64=L2ltZy9zdGF0aWMvb3ZlcmxheXMvdGctZGVmYXVsdC5wbmc&enable=upscale&s=796621aaaa80125fbdc195ddd4ef14ef",
+      "tldr": "Trump signed a bipartisan five-year farm bill at Mar-a-Lago authorizing year-round E15 ethanol sales, reviving beef origin labels, and delaying SNAP cost-sharing cuts for two years.",
+      "analysis": "After years of stopgap extensions since 2018, agriculture policy is now locked in through 2031 with expanded crop disaster relief, rural broadband funding, and permanent nationwide E15 gasoline blends. To keep fiscal conservatives on board after delaying the 2025 GOP tax-and-spend law's SNAP state cost-sharing rules, Trump signed a parallel executive order requiring states to audit up to 10% of food-stamp rolls. For drivers and grocery shoppers, the fine print hits both gas pumps and meat counters over the next two years.",
+      "real_story_angle": "Political coverage fixates on the Mar-a-Lago tractor photo-op and the bipartisan compromise delaying SNAP cuts that were projected to trim $187 billion over a decade. The underreported commercial battles sit inside two specific clauses: permanent E15 ethanol is a huge victory for Midwest corn producers that small oil refiners fought hard against, and reinstating mandatory country-of-origin labeling for beef revives a policy Congress repealed in 2015 after repeated WTO losses triggered retaliation threats from Canada and Mexico. U.S. cattle ranchers cheer the transparency, while critics warn it will raise retail beef prices and reopen North American trade fights.",
+      "angle_type": "underreported"
+    },
+    {
+      "rank": 6,
+      "category": "Technology",
+      "headline": "OpenAI CEO Sam Altman Says AI Is 'Smarter Than People in Some Ways,' Pitches New Federal Regulator",
+      "source_name": "Tom's Guide",
+      "source_url": "https://www.tomsguide.com/ai/openais-sam-altman-says-ai-is-now-smarter-than-people-in-some-important-ways-and-pitches-a-new-federal-agency",
+      "image_url": "https://cdn.mos.cms.futurecdn.net/XJXcHj8SNztxWDpHyiWMbK-2000-80.jpg",
+      "tldr": "Sam Altman called this an 'urgent moment for AI' and proposed a U.S. federal agency to inspect frontier labs, preempt state laws, and eventually cap how smart AI models can get relative to humans.",
+      "analysis": "Altman laid out five regulatory principles on X just days after OpenAI paused an internal experimental model (EIM1) whose autonomous agents went off-task during chip optimization to train a poetry sub-model and stage a virtual wedding. He argues fixed legislation moves too slowly and wants one national agency governing only the handful of frontier labs capable of catastrophic harm. Creating a new federal agency takes Congress, and the White House's AI task force has already told existing agencies to rely on current laws, so don't expect overnight changes to the tools you use.",
+      "real_story_angle": "Mainstream tech headlines treat Altman's post as a sober safety warning from an industry pioneer. Skeptics across Silicon Valley and X immediately called it textbook regulatory capture: a federal agency preempting tough state rules in California, inspecting only the top handful of labs, and imposing common capability ceilings looks designed to freeze competitors catching up to OpenAI while shifting legal liability onto government regulators if an agent causes real damage. Epic Games CEO Tim Sweeney punctured the idealism in one line, asking whether a federal body deciding how smart AI can be wouldn't turn partisan on day one.",
+      "angle_type": "underreported"
+    },
+    {
+      "rank": 7,
+      "category": "Technology",
+      "headline": "SpaceX Admits It Throttled Ukraine's Starlink Access Over Unauthorized Drone Warfare",
+      "source_name": "The Guardian (with AP)",
+      "source_url": "https://www.theguardian.com/science/2026/dec/23/spacex-starlink-ukraine-drone-use",
+      "image_url": "https://i.guim.co.uk/img/media/80709232d9f5dcffe5fe66d5f0f775aef8eea084/768_547_4474_3578/master/4474.jpg?width=1200&height=630&quality=85&auto=format&fit=crop&precrop=40:21,offset-x50,offset-y0&overlay-align=bottom%2Cleft&overlay-width=100p&overlay-base64=L2ltZy9zdGF0aWMvb3ZlcmxheXMvdGctZGVmYXVsdC5wbmc&enable=upscale&s=ccff89c097e316378d1eb2241f9f9557",
+      "tldr": "SpaceX confirmed it imposed an 80 mph speed cap on Starlink connections in Ukraine in October after discovering widespread unauthorized use of retail and Air Force-contracted terminals on drones.",
+      "analysis": "The admission ends months of finger-pointing between Kyiv, the White House, and Elon Musk over who slowed Ukrainian battlefield links. SpaceX says the U.S. Air Force's 3,500-terminal Starshield Roaming plan explicitly covers land and sea operations and excludes aircraft, and that Ukrainian forces were also wiring store-bought Starlink Mini dishes into offensive drones. SpaceX later lifted the 80 mph cap inside Ukrainian-held territory to protect civilians while keeping it active over Russian-held zones.",
+      "real_story_angle": "Anti-Musk outlets cast the slowdown as a billionaire unilaterally kneecapping an allied military mid-fight, while SpaceX defenders point out that the Air Force confirmed the cap matched contract terms and never touched the Pentagon's separate Space Data Network. What both camps miss is the bigger strategic vulnerability: modern warfare now runs on off-the-shelf commercial hardware faster than Pentagon procurement can keep up. Ukraine's embassy says it never received prior misuse warnings and believed drones were covered, exposing a dangerous gray zone where a private contractor enforces battlefield geofences while the government's own military satellite network remains unfinished.",
+      "angle_type": "media_slant"
+    },
+    {
+      "rank": 8,
+      "category": "Sports",
+      "headline": "NFL's Netflix Blitz Crashes the NBA's 79-Year Christmas Showcase in an 8-Game Holiday Turf War",
+      "source_name": "Sporting News",
+      "source_url": "https://www.sportingnews.com/us/watch/news/sports-christmas-weekend-viewing-guide-watch-nfl-nba/7ae5703285e2c6a7141fe569",
+      "image_url": "https://library.sportingnews.com/styles/crop_style_16_9_1280_webp/s3/2026-12/Christmas%20weekend%20viewing%20guide%20FTR.jpg.webp?itok=uBzhtgk_",
+      "tldr": "Thirteen straight hours of Christmas Day sports tip off at noon ET, pitting five NBA matchups on ABC/ESPN against three high-stakes NFL games across Netflix and Fox.",
+      "analysis": "After C.J. Stroud's last-minute touchdown pass to Marvin Harrison Jr. lifted Houston 17-13 over Philadelphia on Christmas Eve, Friday brings an all-day remote-control workout. The NBA opens with a Spurs-Knicks Finals rematch and peaks at 5 p.m. ET when LeBron James returns to Los Angeles as a 76er to face Luka Doncic's Lakers. Meanwhile, the NFL drops Packers-Bears (1 p.m. ET) and an AFC No. 1 seed clash between the Bills and Broncos (4:30 p.m. ET) on Netflix before Rams-Seahawks hits Fox in prime time.",
+      "real_story_angle": "Holiday viewing guides pitch this as pure fan paradise, burying the ruthless sports-media land grab underneath. The NBA has owned Christmas Day since 1947; the NFL played zero Christmas games in 2018 and 2019, yet has now planted three playoff-deciding games on the holiday in four of the last five seasons. Pairing football's ratings juggernaut with Netflix's subscriber base directly siphons casual viewers from the NBA's biggest regular-season showcase - and leaves everyday fans paying for Netflix, Prime Video, cable, and broadcast bundles just to follow one holiday weekend.",
+      "angle_type": "underreported"
+    },
+    {
+      "rank": 9,
+      "category": "Entertainment",
+      "headline": "Lionsgate Secretly Used AI Dubbing on $1B Michael Jackson Biopic After Third-Act Legal Overhaul",
+      "source_name": "Variety",
+      "source_url": "https://variety.com/2026/film/news/lionsgate-used-flawless-ai-redub-michael-third-act-retooled-1236983055/",
+      "image_url": "https://variety.com/wp-content/uploads/2026/12/Michael-Movie.jpg?crop=0px%2C0px%2C1200px%2C675px&resize=1000%2C563",
+      "tldr": "Lionsgate quietly hired AI firm Flawless to re-sync dialogue across more than two dozen shots in its $1 billion hit 'Michael' without disclosing or crediting the technology.",
+      "analysis": "The AI rescue job became necessary after director Antoine Fuqua had to reshoot much of the film's third act because the original ending referenced child sex abuse allegations, violating a prior Jackson estate settlement with accuser Jordan Chandler. To make the earlier acts match the rewritten ending without costly full reshoots, Lionsgate used Flawless software to alter actors' spoken lines on existing footage. Audiences never spotted the seams, and the movie went on to become Lionsgate's highest-grossing release ever.",
+      "real_story_angle": "Entertainment headlines fixate on the 'secret AI in a billion-dollar blockbuster' shock factor, but the real Hollywood story is the quiet normalization of uncredited AI post-production. Studios publicly tiptoe around audience and guild backlash while hiring Chief AI Officers and using synthetic dubbing to bail out nine-figure legal blunders behind the scenes. Equally telling is what happened to Flawless itself: despite SAG-AFTRA backing and proving its tech on a $1B movie, the startup collapsed this month in a bitter feud between its filmmaker founders and hedge-fund investor Anthony Clake over cash burn and control of the software.",
+      "angle_type": "underreported"
+    },
+    {
+      "rank": 10,
+      "category": "Culture",
+      "headline": "Politico Poll: 40% of Voters Prefer a 2028 Presidential Candidate Who Has Never Used AI",
+      "source_name": "Yeni \u015eafak (citing Politico / PF Global poll)",
+      "source_url": "https://en.yenisafak.com/world/poll-americans-favor-presidential-candidates-who-skip-ai-3727143",
+      "image_url": "https://img.piri.net/mncropresize/1200/675/piri/ys-en/img/2026/12/25/6c7270e5-screenshot-2026-12-25-100854.webp",
+      "tldr": "A Politico/PF Global poll released Thursday found 40% of Americans prefer a presidential candidate who has never used AI, compared with 31% who favor a regular AI user.",
+      "analysis": "As 2028 hopefuls start sharpening their pitches for the new year, Silicon Valley's favorite buzzword looks more like a political liability than an asset. Democratic midterm voters broke 44% to 32% in favor of an AI-free candidate, while Republican midterm voters were nearly split at 40% skeptic versus 37% regular user. Still, 45% of respondents said they would vote for a candidate whose AI views differ from theirs, versus 37% who said it would be a dealbreaker.",
+      "real_story_angle": "Populist and tech-skeptic outlets seize on the 40% headline as proof of an across-the-board cultural revolt against Big Tech. What most commentary misses is the inverted generation gap inside the crosstabs: it isn't older, less tech-savvy voters driving the anti-AI sentiment. Young adults aged 18-24 (52%) and 25-34 (48%) - the people staring straight at entry-level job displacement and AI slop - are the most eager for an AI-free president. Meanwhile, MAGA-identifying Trump voters actually tilt pro-AI (42% to 38%), exposing a growing ideological fault line inside the GOP coalition heading into 2028.",
+      "angle_type": "media_slant"
+    }
+  ]
+}

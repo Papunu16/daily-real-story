@@ -1,4 +1,4 @@
-# Daily Real Story — Netlify config
+# Ross Report — Netlify config
 [build]
   publish = "site"
 

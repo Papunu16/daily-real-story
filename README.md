@@ -1,6 +1,6 @@
-# What I'm Reading — Ross Levinsohn
+# Ross Report — Ross Levinsohn
 
-**What I'm Reading** is Ross Levinsohn's daily brief: the ten stories across Politics, Business, Finance, Entertainment, Sports, Technology, and Culture that caught his eye, picked for readers who want the signal behind the noise (men ages 35-75).
+**Ross Report** — *Things I find interesting every day* — is Ross Levinsohn's daily brief: the ten stories across Politics, Business, Finance, Entertainment, Sports, Technology, and Culture that caught his eye, picked for readers who want the signal behind the noise (men ages 35-75).
 
 Each story includes:
 
@@ -9,11 +9,13 @@ Each story includes:
 - a short analysis paragraph (why it matters)
 - a direct **Media Slant** or **The Real Story** section on what the coverage leaves out and how left- and right-leaning media frame it
 
+The Substack edition lives at https://rossreport.substack.com, linked quietly from the site navigation and footer.
+
 The homepage shows the latest edition. Every past edition has its own page under `site/editions/`, and `site/archive.html` lists them all.
 
 ## Design
 
-- Dark charcoal-navy masthead with the "Ross Levinsohn · Daily Brief" eyebrow, the "What I'm Reading" title, edition metadata, and the personal intro.
+- Dark charcoal-navy masthead with the "Ross Levinsohn · Daily Brief" eyebrow, the "Ross Report" title, the subhead "Things I find interesting every day," edition metadata, and the personal intro.
 - Typography: Newsreader (headlines), Plus Jakarta Sans (body), IBM Plex Mono (metadata, ranks, category pills).
 - Magazine rhythm: a full-width lead story (#1), a two-up feature row (#2–#3), and a two-column briefing grid (#4–#10), collapsing to one column on mobile.
 - Sticky category filter with live counts.
